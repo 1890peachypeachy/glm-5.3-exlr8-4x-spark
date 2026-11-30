@@ -16,6 +16,38 @@ default) so a stop keeps chats for the next boot.
 **Default:** `VARIANT=bit280` at `CONC=8`, attic on, the busy guard on, the SSD KV store on. Every number in this README is our measurement on four DGX Sparks, or is
 marked as someone else's. Nothing unmeasured is presented as measured; "What is not measured yet" lists the gaps.
 
+## What is new in v3.4
+
+- **Zero custom fork: 100% stock upstream `gr8 v1.7.1`.** Every patch that v3.3 had to build locally is now merged in
+  upstream `kindlingai/gr8:v1.7.1` (`f73827fd`, pinned as
+  `ghcr.io/kindlingai/gr8:v1.7.1@sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288`):
+  - **#612** (`d4af92d5`): batched S2 page-table H2D uploads;
+  - **#613** (`77e82fef`): in-place CP-tail stash extend (0 SSD spills);
+  - **#614 / #644** (`4c825327`, `4e01ccae`): native `spark-attic` display-carveout lease via `DISPRAM=1`
+    (`compose.attic.yaml`, claiming 2,044 MiB across 11 attention bindings vs 1,815 MiB `G.embed` in v3.3);
+  - **#652 / #678**: memory reclaim, decode/prefill/RDMA tuning, and parallel `kvman` batch copy;
+  - **#683 (`GR8_PF_ATTN_FP8=1`)**: SM121a FP8 E4M3 Tensor Core prefill attention;
+  - **#688 (`GR8_COMM_FP8=1 GR8_PF_RS=1`)**: 48.4% cross-rank prefill AllGather compression.
+- **Measured: v3.3 fork vs v3.4 stock `v1.7.1`, four fresh boots A,B,B,A (2026-11-29 PT) on four DGX Sparks cabled in
+  a ring (`SHAPE=ring`, door-isolated port, fresh empty SSD KV store per boot).** Same `bit280` v0.7 weights, `CONC=8`,
+  1,048,576-token FP8 KV pool, `BUSY=1`, MTP + DFlash2 drafting. Pooled medians across the 2 boots per arm:
+  - **RigMark C4m cold (6 rounds/arm): 94.44 -> 99.91 tok/s (+5.8%)**; **warm: 108.81 -> 114.65 tok/s (+5.4%)**
+  - **Cold 32K prompt TTFT: 23.19 -> 20.30 s (-12.5%)**
+  - **Cold 118K prompt TTFT (~140.9K tok): 92.46 -> 81.89 s (-11.4%, -10.6 s)**
+  - **Warm 118K follow-up TTFT (139.3K cached): 2.22 -> 2.02 s (-8.6%)**
+  - **Needle 128K prompt TTFT (~152.8K tok): 101.07 -> 89.84 s (-11.1%, -11.2 s)**
+  - **Short decode (C1 / C4 / C6 / C8): flat within noise** (`48.1 / 91.6 / 112.2 / 128.6` vs `49.1 / 91.0 / 112.1 / 130.1 tok/s`)
+  - **Free memory after benchmark (`MemAvailable`): +0.95 GiB on head** (6.34 -> 7.28 GiB) and **+0.79 GiB on workers** (9.79 -> 10.58 GiB); **0 SSD spills** on all 4 boots
+  - **Every quality and exactness gate passes on both v3.4 boots:** smoke 13/13 (deterministic across boots `B1==B2`),
+    quality panel 12/12 (`finish_length=0`, 0 regressions), `count200` 200/200, 128K needle pass, `warm_vs_cold_32k`
+    16/16 (`max_abs_logprob_diff=0.0`), `overlap_pf_dec` pass, `top1_audit_c4` **992/1024 (96.88%, +0.20 pp vs v3.3's
+    96.68%)**, and 16/16 cross-boot C4 greedy determinism (`B1==B2`).
+- **Honest notes:** `GR8_PF_ATTN_FP8=1` and `GR8_COMM_FP8=1` change greedy hashes relative to BF16 prefill (smoke SHA
+  moves `c823984b` -> `5851f543`, still deterministic boot-to-boot and +0.20 pp on `top1_audit_c4`; remove those three
+  flags from `EXTRA_ENV` if you want exact v3.3 BF16 prefill hashes). Measured on our 4-Spark ring cluster (not yet
+  re-measured on the 200G switch-mesh cluster). `GR8_DFL_BODY_I4=1` was also screened and dropped (-0.4 GiB RAM, slight
+  C4/C8 dip for no prefill gain). Version bumped to `3.4` in `kindling.json`.
+
 ## What is new in v3.3
 
 - **Engine: gr8 v1.2.0 plus two long-prompt fixes, now merged into gr8 main (#612, #613).** This is KindlingAI's

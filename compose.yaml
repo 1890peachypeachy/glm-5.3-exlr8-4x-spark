@@ -18,7 +18,7 @@ services:
   gr8:
     build:
       context: .
-    image: ${GR8_IMAGE:-ghcr.io/kindlingai/gr8:v1.2.0@sha256:3de05aab8cda21fd5d6b4af89ccdba6ff5abdbd704729601fd348fa638ade9fd}
+    image: ${GR8_IMAGE:-ghcr.io/kindlingai/gr8:v1.7.1@sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288}
     container_name: glm53-4x-spark
     # The knobs (TUNE, VARIANT, SESS, CAP, KV_STORE, EXTRA_ENV, MENTAT; README.md) come from .env. Unset, the
     # launcher's defaults apply, with TUNE=quality's settings from knobs.sh.

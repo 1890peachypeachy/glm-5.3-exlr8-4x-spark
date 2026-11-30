@@ -110,10 +110,8 @@ Every value also carries the recipe defaults from `.env.example`:
   probe does not refresh the session's idle clock, so a client backed off at or above the idle bound loses its own
   run. Tell the person their clients must retry on 429.
 - `ATTIC=1` (on in `.env.example`, the measured lane): spark-attic memory lending; needs the spark-attic daemon on every
-  box and an image with its client. The v3.3 default `GR8_IMAGE=gr8:v120-attic-a1a4` is a local build (gr8 v1.2.0 +
-  #612 and #613 from gr8 main + the attic client): run the commands in README.md "What is new in v3.3" on one box,
-  then copy the image to the other three (`docker save gr8:v120-attic-a1a4 | ssh <box> docker load`). Without
-  spark-attic, set `ATTIC=0` and the stock pin as `GR8_IMAGE` (attic-off is not measured on v3.3).
+  box. Since v3.4 (`gr8 v1.7.1`), native `DISPRAM=1` support (#614/#644) is built into the pinned stock image
+  `ghcr.io/kindlingai/gr8:v1.7.1@sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288` — no custom Docker build is required. Without spark-attic, set `ATTIC=0` (attic-off is not measured on v3.4).
 - `EXTRA_ENV=GR8_GEN_CACHE=/var/lib/gr8/cache/gen-cache`: the loader's gen cache on each box's disk (first boot of an
   image writes it; about 4.8 GB a box for GLM-5.3, per gr8 docs/SWITCHING.md).
 
@@ -147,7 +145,7 @@ Every knob:
 | `GR8_STOP_GRACE` | docker's stop grace period, needed with `KV_STORE` | off (`150s` with the store) |
 | `MENTAT` | `0`: the boxes in `PEERS`. `1`: find the boxes through the host's `mentat` daemon and register the API | `0` |
 | `GROUP` | the `mentat` group | `gr8-glm53-4x` |
-| `GR8_IMAGE` | the pinned image, read by compose | `ghcr.io/kindlingai/gr8:v1.2.0@sha256:3de05aab...` (`ATTIC=1` needs your attic build, e.g. `gr8:v120-attic-a1a4`) |
+| `GR8_IMAGE` | the pinned stock image, read by compose | `ghcr.io/kindlingai/gr8:v1.7.1@sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288` (native `DISPRAM=1` built in; no custom build needed) |
 | `GR8_CACHE`, `GR8_HOME` | compose only: host directories in place of the `cache` and `home` volumes, owned by uid 1000 | the named volumes |
 | `MODEL`, `DRAFTER` | the release and drafter, pinned to Hugging Face commits (`./fetch --print` prints the pins) | the commits measured in README.md |
 | `FETCH_JOBS` | files the fetch takes at once | `8` |

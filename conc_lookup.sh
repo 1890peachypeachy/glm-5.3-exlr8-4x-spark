@@ -75,8 +75,19 @@ conc_apply() {  # conc_apply CONC VARIANT TUNE_CAP [USER_CAP 1|""] [ATTIC 0|1]: 
   return 0
 }
 
-conc_attic_image_ok() {  # conc_attic_image_ok [GR8_IMAGE]: 0 when the image names an attic-client build
+ATTIC_KNOWN_GOOD_DIGESTS="${ATTIC_KNOWN_GOOD_DIGESTS:-sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288}"
+
+conc_attic_image_is_dispram() {  # 0 when GR8_IMAGE is an upstream gr8 image with native DISPRAM (#614/#644, v1.7.1+)
+  local img=${1:-} d
+  for d in $ATTIC_KNOWN_GOOD_DIGESTS; do
+    case "$img" in *"$d"*) return 0 ;; esac
+  done
+  return 1
+}
+
+conc_attic_image_ok() {  # conc_attic_image_ok [GR8_IMAGE]: 0 when the image has native DISPRAM (v1.7.1+) or legacy attic client
   local img=${1:-}
+  conc_attic_image_is_dispram "$img" && return 0
   case "$img" in
     *attic*) return 0 ;;
     *) return 1 ;;

@@ -26,7 +26,7 @@ options (no config file; command line > file > environment > default):
   KV_STORE      ssd:/var/lib/gr8/home/kv,size=200G,persist=on,keep=all cluster  (environment)
   DRAFTER       https://huggingface.co/incoai/GLM-5.3-DFlash2@425aa615ce320caac34400208b30808c8f14f76c cluster  (environment)
   DFLASH_DIR    /var/lib/gr8/cache/hf/incoai--GLM-5.3-DFlash2/425aa615ce320caac34400208b30808c8f14f76c/tp4 box      (environment)
-  EXTRA_ENV     GR8_GEN_CACHE=/var/lib/gr8/cache/gen GR8_QUIT_FAST=1 GR8_S2_DECODE_PF=4096 GR8_S2_DECODE_ROUNDS=2 cluster  (environment)
+  EXTRA_ENV     GR8_GEN_CACHE=/var/lib/gr8/cache/gen GR8_QUIT_FAST=1 GR8_S2_DECODE_PF=4096 GR8_S2_DECODE_ROUNDS=2 GR8_PF_ATTN_FP8=1 GR8_COMM_FP8=1 GR8_PF_RS=1 cluster  (environment)
 
 cluster options (the handshake compares these):
   CAP=776704

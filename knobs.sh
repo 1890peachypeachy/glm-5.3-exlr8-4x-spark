@@ -45,12 +45,11 @@ unset _c
 AGENTS_FAST_WARNING="WARNING: TUNE=agents-fast sets GR8_REUSE_ALIGN=0: not bit-exact against a cold prefill (gr8 \
 SETTINGS.md). A warm turn can get other temp-0 text than the same request sent cold. TUNE=agents keeps exact output."
 
-# The stock image pin (v3.3): gr8 v1.2.0 (ab2eb95; the KindlingAI GLM-5.3 TP=4 work #582; the busy guard of PR #516 is
-# in it). The default lane runs ATTIC=1 and names a gr8 build WITH the attic client (GR8_IMAGE=gr8:v120-attic-a1a4:
-# v1.2.0 + #612 and #613 from gr8 main + the attic client; the attic client is not in any published gr8 image).
-GR8_IMAGE_V3="ghcr.io/kindlingai/gr8:v1.2.0@sha256:3de05aab8cda21fd5d6b4af89ccdba6ff5abdbd704729601fd348fa638ade9fd"
-# Images known to ship the busy guard (gr8 PR #516, merged before the v3 pin ca7e874 and the v3.2/v3.2.1/v3.3 pins). Override with your own verified build.
-BUSY_KNOWN_GOOD_DIGESTS="${BUSY_KNOWN_GOOD_DIGESTS:-sha256:3de05aab8cda21fd5d6b4af89ccdba6ff5abdbd704729601fd348fa638ade9fd sha256:fa5c9f66fbfa55d162782578b3262893b782e6365a76562bcab951b54acc6d96 sha256:717168f9afff1538c49383502e662fb45bd34d23630ac00f4d88fb1502b2fe4c sha256:d140aca32886d2055b7ff11d88c8860c6bb9c108c626f8f3a4f3cebdfe5fcfc6}"
+# The stock image pin (v3.4): gr8 v1.7.1 (f73827fd; carries #612, #613, native spark-attic #614/#644 DISPRAM=1,
+# #652, #678, #683 GR8_PF_ATTN_FP8, #688 GR8_COMM_FP8, and PR #516 busy guard — zero custom fork needed).
+GR8_IMAGE_V3="ghcr.io/kindlingai/gr8:v1.7.1@sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288"
+# Images known to ship the busy guard (gr8 PR #516, merged before the v3 pin ca7e874 through v3.4 pin v1.7.1). Override with your own verified build.
+BUSY_KNOWN_GOOD_DIGESTS="${BUSY_KNOWN_GOOD_DIGESTS:-sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288 sha256:3de05aab8cda21fd5d6b4af89ccdba6ff5abdbd704729601fd348fa638ade9fd sha256:fa5c9f66fbfa55d162782578b3262893b782e6365a76562bcab951b54acc6d96 sha256:717168f9afff1538c49383502e662fb45bd34d23630ac00f4d88fb1502b2fe4c sha256:d140aca32886d2055b7ff11d88c8860c6bb9c108c626f8f3a4f3cebdfe5fcfc6}"
 
 # The concurrency dial: CONC=1|2|4|6|8 sets SESS and lets
 # CAP follow the largest CAP a boot at that SESS measured holding the serving floor (conc.tsv: the older rows held
@@ -74,12 +73,16 @@ if [ -n "${CONC:-}" ] || [ -n "${ATTIC:-}" ]; then
     0|1) ;;
     *) echo "ATTIC=${ATTIC}: want 0 (off, the default) or 1 (the memory-reserve layer lends; needs an image with the client)" >&2; exit 2 ;;
   esac
-  # ATTIC=1 needs an image with the memory-reserve client (the pinned upstream image has none): refuse here,
-  # before any boot, with the fix named (the recipe cannot build that image for you; it is a local build)
+  # ATTIC=1 needs an image with native DISPRAM (gr8 v1.7.1+, #614/#644 — the v3.4 stock pin) or a legacy
+  # *attic* build. Older stock images without either are refused here before boot.
   if [ "${ATTIC:-0}" = 1 ]; then
     conc_attic_image_ok "${GR8_IMAGE:-$GR8_IMAGE_V3}" \
-      || { echo "ATTIC=1 needs an image with the memory-reserve client (GR8_IMAGE=${GR8_IMAGE:-$GR8_IMAGE_V3} has none; e.g. GR8_IMAGE=gr8:v120-attic-a1a4, the README's v3.3 gr8 build with the attic client), and compose.attic.yaml on the boot" >&2; exit 2; }
-    attic_words="GR8_ATTIC_SOCK=/run/spark-attic/attic.sock GR8_ATTIC_KEY_FILE=/run/gr8-attic/key"
+      || { echo "ATTIC=1 needs an image with the memory-reserve client (GR8_IMAGE=${GR8_IMAGE:-$GR8_IMAGE_V3} has none; pin GR8_IMAGE=$GR8_IMAGE_V3 which ships native DISPRAM=1, or a legacy *attic* build), and compose.attic.yaml on the boot" >&2; exit 2; }
+    if conc_attic_image_is_dispram "${GR8_IMAGE:-$GR8_IMAGE_V3}"; then
+      export DISPRAM=1 DISPRAM_SOCKET=/run/spark-attic/attic.sock DISPRAM_KEY_FILE=/run/gr8-attic/key
+    else
+      attic_words="GR8_ATTIC_SOCK=/run/spark-attic/attic.sock GR8_ATTIC_KEY_FILE=/run/gr8-attic/key"
+    fi
   fi
   conc_apply "$CONC" "${VARIANT:-bit280}" "${CAP:-776704}" "$conc_user_cap" "${ATTIC:-0}" || exit 2
   unset CONC conc_user_cap

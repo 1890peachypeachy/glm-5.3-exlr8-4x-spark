@@ -57,12 +57,10 @@ grep -q '^KVB=fp8$' .env.example || fail ".env.example: the KVB=fp8 serving knob
 grep -q '^CP_ONECHAIN=1$' .env.example || fail ".env.example: the CP_ONECHAIN=1 serving knob missing"
 grep -q '^S2_SHARED_WATERFILL=1$' .env.example || fail ".env.example: the S2_SHARED_WATERFILL=1 serving knob missing"
 grep -q '^KV_WRITE_LIMIT=0.5$' .env.example || fail ".env.example: the KV_WRITE_LIMIT=0.5 serving knob missing"
-grep -q '^GR8_IMAGE=gr8:v120-attic-a1a4$' .env.example \
-  || fail ".env.example: the v3 default GR8_IMAGE (the attic build of the pinned stock image) missing"
-grep -q '^#GR8_IMAGE=ghcr.io/kindlingai/gr8:v1.2.0@sha256:3de05aab8cda21fd5d6b4af89ccdba6ff5abdbd704729601fd348fa638ade9fd$' .env.example \
-  || fail ".env.example: the commented stock pin (the ATTIC=0 image) missing"
-grep -q '^EXTRA_ENV=GR8_GEN_CACHE=/var/lib/gr8/cache/gen GR8_QUIT_FAST=1 GR8_S2_DECODE_PF=4096 GR8_S2_DECODE_ROUNDS=2$' .env.example \
-  || fail ".env.example: the v3 EXTRA_ENV serving words missing (UPDATE 2: GR8_* knobs ride EXTRA_ENV)"
+grep -q '^GR8_IMAGE=ghcr.io/kindlingai/gr8:v1.7.1@sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288$' .env.example \
+  || fail ".env.example: the v3.4 pinned stock GR8_IMAGE (gr8 v1.7.1) missing"
+grep -q '^EXTRA_ENV=GR8_GEN_CACHE=/var/lib/gr8/cache/gen GR8_QUIT_FAST=1 GR8_S2_DECODE_PF=4096 GR8_S2_DECODE_ROUNDS=2 GR8_PF_ATTN_FP8=1 GR8_COMM_FP8=1 GR8_PF_RS=1$' .env.example \
+  || fail ".env.example: the v3.4 EXTRA_ENV serving words missing (UPDATE 2: GR8_* knobs ride EXTRA_ENV)"
 echo "ok: .env.example parses and carries the recipe defaults (v3: the measured lane's defaults uncommented)"
 
 # 3. knobs.sh: TUNE dispatch. Source it in a subshell and check what it exports. An EXTRA_ENV already in the
@@ -143,9 +141,14 @@ out=$(src_knobs TUNE=agents SESS= CAP= CONC=4 VARIANT=home ATTIC=1 GR8_IMAGE=gr8
 echo "$out" | grep -q 'VARIANT=home SESS=4 CAP=807168' || fail "knobs.sh CONC=4 ATTIC=1 row: got: $out"
 echo "$out" | grep -q 'EXTRA_ENV=GR8_ATTIC_SOCK=/run/spark-attic/attic.sock GR8_ATTIC_KEY_FILE=/run/gr8-attic/key$' \
   || fail "knobs.sh ATTIC=1: no attic EXTRA_ENV words: $out"
-err=$(src_knobs TUNE=agents CONC=4 ATTIC=1 2>&1) || rc=$?
+# v3.4: stock pinned v1.7.1 image supports ATTIC=1 natively via DISPRAM=1; older stock images without DISPRAM are still refused
+out=$(src_knobs TUNE=agents CONC=4 VARIANT=home ATTIC=1)
+echo "$out" | grep -q 'VARIANT=home SESS=4 CAP=807168' || fail "knobs.sh CONC=4 ATTIC=1 v3.4 stock pin: got: $out"
+out_dr=$(env -i PATH="$PATH" PEERS=1,2,3,4 TUNE=agents CONC=4 VARIANT=home ATTIC=1 bash -c '. ./knobs.sh && echo "DISPRAM=$DISPRAM SOCK=$DISPRAM_SOCKET KEY=$DISPRAM_KEY_FILE"')
+echo "$out_dr" | grep -q 'DISPRAM=1 SOCK=/run/spark-attic/attic.sock KEY=/run/gr8-attic/key' || fail "knobs.sh ATTIC=1 v3.4 DISPRAM exports: got: $out_dr"
+rc=0; err=$(src_knobs TUNE=agents CONC=4 ATTIC=1 GR8_IMAGE=ghcr.io/kindlingai/gr8:v1.2.0@sha256:3de05aab8cda21fd5d6b4af89ccdba6ff5abdbd704729601fd348fa638ade9fd 2>&1) || rc=$?
 [ "$rc" = 2 ] && echo "$err" | grep -q "needs an image with the memory-reserve client" \
-  || fail "knobs.sh ATTIC=1 pinned image: exit $rc: $err"
+  || fail "knobs.sh ATTIC=1 old stock image: exit $rc: $err"
 # the BUSY toggle (v3): the guard ships in the pinned stock image (gr8 PR #516, in ca7e874); BUSY=1 accepts
 # it by digest with no docker needed, rides the guard words with the v3 recipe defaults (idle 60 / retry 60 /
 # queue 8, gr8's own upstream pair, the measured lane's), keeps explicit values, refuses an image without the
@@ -177,12 +180,10 @@ err=$(src_knobs TUNE=quality BUSY=1 BUSY_RETRY_AFTER=notanumber 2>&1) || rc=$?
 grep -q "BUSY_RETRY_AFTER 60" knobs.sh || fail "knobs.sh: BUSY_RETRY_AFTER default 60 missing"
 grep -q "recipe 60 (gr8 upstream 60)" README.md || fail "README.md: BUSY_RETRY_AFTER default row not the recipe 60"
 grep -q "BUSY_IDLE_SECS 60, BUSY_RETRY_AFTER 60" AGENTS.md || fail "AGENTS.md: the v3 BUSY defaults missing"
-# v3.3: the README build of the default image names v1.2.0 and the two gr8 main commits, and the default
-# tag matches .env.example in README and AGENTS; no placeholder is left in the docs
-grep -q '^  git cherry-pick d4af92d5 77e82fef' README.md || fail "README.md: the v3.3 build step (#612 d4af92d5, #613 77e82fef) missing"
-grep -q 'git checkout -b v120-attic-a1a4 ab2eb95f' README.md || fail "README.md: the v3.3 build base (gr8 v1.2.0 ab2eb95f) missing"
-grep -q 'gr8:v120-attic-a1a4' AGENTS.md || fail "AGENTS.md: the v3.3 default image tag missing"
-python3 -c 'import json,sys; v=json.load(open("kindling.json"))["version"]; sys.exit(0 if v==3.3 else 1)' \
+# v3.4: README and AGENTS name the pinned stock gr8 v1.7.1 image (no custom build required)
+grep -q 'ghcr.io/kindlingai/gr8:v1.7.1@sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288' README.md || fail "README.md: the v3.4 stock pin missing"
+grep -q 'ghcr.io/kindlingai/gr8:v1.7.1@sha256:cb95647b42d01daec5017adebe724183404de59371f704a724343ec656f08288' AGENTS.md || fail "AGENTS.md: the v3.4 stock pin missing"
+python3 -c 'import json,sys; v=json.load(open("kindling.json"))["version"]; sys.exit(0 if v==3.4 else 1)' \
   || fail "kindling.json: version is not 3.3"
 if grep -nE 'PROOF_BOOT_LINE|\[TBD\]' README.md AGENTS.md kindling.json; then fail "docs: a placeholder is left"; fi
 err=$(src_knobs TUNE=agents SESS= CAP= VARIANT=home CONC=4 CAP=900000 2>&1 >/dev/null)
