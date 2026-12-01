@@ -28,7 +28,7 @@
   "configs": [
     {
       "id": "quality",
-      "label": "home baseline (2026-11-07, SESS=8, CAP=485376); the default is now bit275 at CONC=4, see README",
+      "label": "home baseline (2026-11-07, SESS=8, CAP=485376); the default is now bit280 (~2.80 bpw) at CONC=8, see README",
       "nodes": 4,
       "measured": "2026-11-07",
       "image": "ghcr.io/kindlingai/gr8:sha-e231adb",

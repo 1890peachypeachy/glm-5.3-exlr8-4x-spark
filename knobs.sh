@@ -2,7 +2,7 @@
 # same settings. Every tier below is backed by rows measured on four DGX Sparks (README.md); a tier with no measured
 # rows says so.
 #
-#   TUNE=quality (the default): the shipped bit275 width manifest at CONC=4 (the concurrency dial below), fp8 KV,
+#   TUNE=quality (the default): KindlingAI's bit280 width manifest (release v0.7, ~2.80 bpw) at CONC=8 (the dial below), fp8 KV,
 #             MTP + DFlash2 drafting. Exact output: temp-0 replies identical across boots (gr8 checks this itself).
 #   TUNE=context: home + KV_FORMAT=int4 and CAP=513536 (gr8's measured int4 KV trade, gr8 docs/KV4.md: decode
 #             -2.3..-3.3 %, prefill +5.8 %, temp-0 output moves marginally). Not yet measured on four Sparks.
