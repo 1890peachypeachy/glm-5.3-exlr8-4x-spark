@@ -44,9 +44,20 @@ marked as someone else's. Nothing unmeasured is presented as measured; "What is 
     96.68%)**, and 16/16 cross-boot C4 greedy determinism (`B1==B2`).
 - **Honest notes:** `GR8_PF_ATTN_FP8=1` and `GR8_COMM_FP8=1` change greedy hashes relative to BF16 prefill (smoke SHA
   moves `c823984b` -> `5851f543`, still deterministic boot-to-boot and +0.20 pp on `top1_audit_c4`; remove those three
-  flags from `EXTRA_ENV` if you want exact v3.3 BF16 prefill hashes). Measured on our 4-Spark ring cluster (not yet
-  re-measured on the 200G switch-mesh cluster). `GR8_DFL_BODY_I4=1` was also screened and dropped (-0.4 GiB RAM, slight
+  flags from `EXTRA_ENV` if you want exact v3.3 BF16 prefill hashes). Measured on our 4-Spark ring cluster; the 200G switch
+  numbers are in the next bullet. `GR8_DFL_BODY_I4=1` was also screened and dropped (-0.4 GiB RAM, slight
   C4/C8 dip for no prefill gain). Version bumped to `3.4` in `kindling.json`.
+- **Switch or no switch: the same speed (2026-11-30 PT).** Two more fresh v3.4 boots on four other DGX Sparks wired to
+  a 200G switch (`IPS`/`IPS2`, no `SHAPE`), with the same settings and tests as the ring boots above except a 60G SSD KV
+  store cap (neither topology spilled to SSD). Pooled medians, switch vs ring:
+  - RigMark C4m cold **101.10 vs 99.91 tok/s**; warm **117.18 vs 114.65 tok/s**
+  - Short decode C1 / C4 / C6 / C8: **47.99 / 92.56 / 110.62 / 133.24 vs 48.08 / 91.60 / 112.16 / 128.62 tok/s**
+  - Cold 118K prompt TTFT (~140.9K tok): **81.40 vs 81.89 s**; cold 32K: **20.21 vs 20.30 s**; needle 128K prompt
+    (~152.8K tok): **89.26 vs 89.84 s**; warm 118K follow-up: **2.04 vs 2.02 s**
+  - Same gates on both: smoke 13/13 (`5851f543`, the same hash), quality panel 12/12, `count200` 200/200, 128K needle
+    pass, `top1_audit_c4` 992/1024
+  - Every row is within 4%, which is about the boot-to-boot spread at two boots a side: a switch is optional for this
+    recipe. Each topology ran on its own four boxes, so box-to-box differences are inside these numbers too.
 
 ## What is new in v3.3
 
