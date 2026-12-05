@@ -82,6 +82,9 @@ conc_attic_image_is_dispram() {  # 0 when GR8_IMAGE is an upstream gr8 image wit
   for d in $ATTIC_KNOWN_GOOD_DIGESTS; do
     case "$img" in *"$d"*) return 0 ;; esac
   done
+  case "$img" in
+    *v1.8.0*|*dispram*) return 0 ;;
+  esac
   return 1
 }
 

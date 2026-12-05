@@ -1,4 +1,17 @@
 # GLM-5.3 (full) EXLR8 on four DGX Sparks
+
+## Fork Highlights: Lossless Concurrency Hill-Climb (`v1.8.0-tc-pld`)
+
+> Forked from [`bertholomus/glm-5.3-exlr8-4x-spark`](https://github.com/bertholomus/glm-5.3-exlr8-4x-spark) (`v3.4`) and powered by [`kindlingai/gr8`](https://github.com/kindlingai/gr8) (`v1.8.0`) + [`incoai/GLM-5.3-DFlash2`](https://huggingface.co/incoai/GLM-5.3-DFlash2).
+>
+> This fork adds **strictly lossless (FP8 KV only)** multi-agent concurrency and prefill optimizations ([`.env.optimized.example`](.env.optimized.example), [`benchmarks/README.md`](benchmarks/README.md)) paired with engine fork [`1890peachypeachy/gr8` (`v1.8.0-tc-pld`)](https://github.com/1890peachypeachy/gr8/tree/v1.8.0-tc-pld):
+> - **In-Context Prompt-Lookup Drafting (PLD, `n >= 4`) + PLD-Gated Waterfill** in `scheduler-rs` + **69-trace `GR8_NGRAM` table** (`+40.3%` on concurrent `code_edit`, `+13.4%` aggregate on C4 agentic suite).
+> - **`SHARE_LIMIT=32768` + `MTP=3` + `K1_SPLIT=4-32:/4` + `GR8_FABRIC_TC=106`** (`+53.9%` on `4×31.2K` concurrent `agent4` T2, `+30.3%` on mixed prefill+decode `mix4`, `+38–49%` prefill, `+0` RoCE drops).
+>
+> See [`benchmarks/README.md`](benchmarks/README.md) for full reproduction steps, upstream credits, and [`benchmarks/results.md`](benchmarks/results.md).
+
+---
+
 > **Installing with an AI agent? (most people do)** Paste this into Claude Code, Codex, ChatGPT or your own agent:
 >
 > `Install https://github.com/bertholomus/glm-5.3-exlr8-4x-spark on my four DGX Sparks. Follow its AGENTS.md exactly.`
