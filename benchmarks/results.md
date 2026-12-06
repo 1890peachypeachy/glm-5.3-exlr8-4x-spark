@@ -19,3 +19,16 @@ Baseline hashes: `["2452984f72ef", "ebe244c8264d", "1771334978a7", "17a7853c51ca
 | w2c_pld_wf | W2B + g6m4-opt (PLD + flat_moe) | 41.99 | 110.32 (27.63) | 169.42 (21.51) | 1651.1 / 4.97s | 1875.8 / 17.35s | 0 / 65.24s / 49.72 | 3.02s / 83.64 | 13.26 / 37.62 / 47.76s | 6.53 | exact 1/4, vis=True | 0 | CHECK |
 | w2d_pld4 | W2B + g6m4-opt (PLD n>=4 + stock WF) | 47.38 | 111.52 (27.45) | 167.07 (20.93) | 1658.5 / 4.95s | 1871.7 / 17.39s | 0 / 66.22s / 49.34 | 3.05s / 85.86 | 13.25 / 36.06 / 48.64s | 6.47 | exact 1/4, vis=True | 0 | CHECK |
 | w2e_pld_auto | W2B + g6m4-opt (PLD n>=4 gated WF) | 41.88 | 110.09 (27.29) | 166.47 (21.20) | 1609.9 / 5.10s | 1851.3 / 17.58s | 0 / 66.35s / 50.04 | 3.14s / 87.44 | 12.62 / 34.96 / 47.65s | 6.80 | exact 1/4, vis=True | 0 | WIN |
+
+---
+
+## Phase 3: DSpine2 Drafter + Lossless C1–C8 & Prefill Hill-Climb (`gr8:v1.8.0-dspine2`, 2026-12-06)
+
+Credits: **Tencent YouTu Lab** (DSpine / DSpine2 architecture) and **0xSero** (`0xSero/dspine-trainer`, `GLM-5.3-DSpine2` Step 1,100 checkpoint).
+
+| Label | Config | C1 Code AVL (t/s) | C1 Code LRU (t/s) | C1 Math+Code / JSON / Prose (t/s) | C2 agg dec / E2E | C4 agg E2E (per) | C8 agg E2E (per) | PP 6.3K (t/s / TTFT) | PP 14K (t/s / TTFT) | Keep? |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| `dflash2_v180` | `v1.8.0-tc-pld` + DFlash2 | 84.46 (6.27/rd) | — | — | 97.89 / 80.67 | — | — | 1450.9 / 4.32s | 1736.4 / 8.09s | BASELINE |
+| `dspine2_v1` | DSpine2 6L `AdjacentInjection` (no `refine()`) + lossless knobs | 89.37 | 79.64 | — | — | 108.13 (27.03) | 151.04 (18.88) | — | — | INTERMEDIATE |
+| **`dspine2_v2_final`** | **DSpine2 6L + `refine()` TG + GB10 verify curve + `VERIFY_CAP=0.05` + `PF_QP_WIRE_E=4` + `PF_TILE=128`** | **95.43** (82.78 E2E, 6.55/rd) | **91.70** | **99.76** (burst **293.25**) / **88.46** / **41.32–43.94** | **102.09 / 83.68** | **114.10 (28.52)** | **154.25 (19.28)** | **1706.9 / 3.67s** | **1850.8 / 7.59s** | **WIN (LIVE)** |
+

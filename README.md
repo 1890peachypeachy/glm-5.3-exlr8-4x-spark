@@ -1,14 +1,19 @@
 # GLM-5.3 (full) EXLR8 on four DGX Sparks
 
-## Fork Highlights: Lossless Concurrency Hill-Climb (`v1.8.0-tc-pld`)
+## Fork Highlights: Lossless Concurrency Hill-Climb (`v1.8.0-tc-pld`) & Optional **DSpine2** Drafter (`v1.8.0-dspine2`)
 
-> Forked from [`bertholomus/glm-5.3-exlr8-4x-spark`](https://github.com/bertholomus/glm-5.3-exlr8-4x-spark) (`v3.4`) and powered by [`kindlingai/gr8`](https://github.com/kindlingai/gr8) (`v1.8.0`) + [`incoai/GLM-5.3-DFlash2`](https://huggingface.co/incoai/GLM-5.3-DFlash2).
+> Forked from [`bertholomus/glm-5.3-exlr8-4x-spark`](https://github.com/bertholomus/glm-5.3-exlr8-4x-spark) (`v3.4`) and powered by [`kindlingai/gr8`](https://github.com/kindlingai/gr8) (`v1.8.0`), [`incoai/GLM-5.3-DFlash2`](https://huggingface.co/incoai/GLM-5.3-DFlash2), and optional **DSpine2** (Tencent YouTu Lab / [0xSero](https://github.com/0xSero/dspine-trainer)).
 >
-> This fork adds **strictly lossless (FP8 KV only)** multi-agent concurrency and prefill optimizations ([`.env.optimized.example`](.env.optimized.example), [`benchmarks/README.md`](benchmarks/README.md)) paired with engine fork [`1890peachypeachy/gr8` (`v1.8.0-tc-pld`)](https://github.com/1890peachypeachy/gr8/tree/v1.8.0-tc-pld):
-> - **In-Context Prompt-Lookup Drafting (PLD, `n >= 4`) + PLD-Gated Waterfill** in `scheduler-rs` + **69-trace `GR8_NGRAM` table** (`+40.3%` on concurrent `code_edit`, `+13.4%` aggregate on C4 agentic suite).
-> - **`SHARE_LIMIT=32768` + `MTP=3` + `K1_SPLIT=4-32:/4` + `GR8_FABRIC_TC=106`** (`+53.9%` on `4×31.2K` concurrent `agent4` T2, `+30.3%` on mixed prefill+decode `mix4`, `+38–49%` prefill, `+0` RoCE drops).
+> This fork adds **strictly lossless (FP8 KV only, exact target verification)** optimizations across two opt-in configs:
+> 1. **Optional DSpine2 + C1–C8 / Prefill Tuning ([`.env.dspine2.example`](.env.dspine2.example), [`scripts/pack_dspine2.sh`](scripts/pack_dspine2.sh))** paired with engine fork [`1890peachypeachy/gr8` (`v1.8.0-dspine2`)](https://github.com/1890peachypeachy/gr8/tree/v1.8.0-dspine2):
+>    - Native CUDA **DSpine2** 6-layer `AdjacentInjection` + `~30 µs` top-16 `refine()` TG head walk in `engine/runtime/dflash.cuh` (auto-loaded from `dspine2.bin`; falls back cleanly to standard DFlash2 if absent).
+>    - Unconditional GB10 piecewise-linear verify cost curve in `scheduler-rs` (`41.0 + 4.9*m` for `m <= 8`, `80.2 + 1.9*(m - 8)` for `m > 8`) + lossless `EXTRA_ENV` knobs (`GR8_DFL_BODY_I4=1`, `GR8_DFL_VERIFY_CAP=0.05`, `GR8_ATTN_POSIDX=1`, `GR8_ATTN_CTX3_SP=128`, `GR8_MTP_L2PF_US=100`, `GR8_PF_QP_WIRE_E=4`, `GR8_PF_TILE=128`).
+>    - **Measured (`GLM-5.3-DSpine2` Step 1,100 vs DFlash2 `v1.8.0`):** C1 Coding **`95.43 tok/s`** (**+13.0%**), C1 Math+Code **`99.76 tok/s`** (burst **`293.25 tok/s`**), C1 JSON **`88.46 tok/s`**, C1 Prose **`41.3–43.9 tok/s`**, C2 **`102.09 tok/s`** agg dec (**+4.3%**), C4 **`114.10 tok/s`** agg E2E (**+5.5%** vs v1), C8 **`154.25 tok/s`** agg E2E, PP 6.3K **`1706.9 tok/s`** (**+17.6%**), PP 14K **`1850.8 tok/s`** (**+6.6%**).
+> 2. **DFlash2 Concurrency Hill-Climb ([`.env.optimized.example`](.env.optimized.example))** paired with [`1890peachypeachy/gr8` (`v1.8.0-tc-pld`)](https://github.com/1890peachypeachy/gr8/tree/v1.8.0-tc-pld):
+>    - **In-Context Prompt-Lookup Drafting (PLD, `n >= 4`)** + **69-trace `GR8_NGRAM` table** (`+40.3%` on concurrent `code_edit`, `+13.4%` aggregate on C4 agentic suite).
+>    - **`SHARE_LIMIT=32768` + `MTP=3` + `K1_SPLIT=4-32:/4` + `GR8_FABRIC_TC=106`** (`+53.9%` on `4×31.2K` concurrent `agent4` T2, `+30.3%` on mixed `mix4`, `+38–49%` prefill, `0` RoCE drops).
 >
-> See [`benchmarks/README.md`](benchmarks/README.md) for full reproduction steps, upstream credits, and [`benchmarks/results.md`](benchmarks/results.md).
+> See [`benchmarks/README.md`](benchmarks/README.md) for DSpine2 setup, credits, and [`benchmarks/results.md`](benchmarks/results.md).
 
 ---
 
